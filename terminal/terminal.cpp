@@ -3,6 +3,11 @@
 #include<SDL3/SDL_main.h>
 #include<SDL3/SDL.h>
 
+std::string enter(std::string input){
+    std::string result = "still in progress";
+    return result;
+}
+
 int main(int argc, char *argv[]) {
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::cerr << "SDL_Init failed: " << SDL_GetError() << "\n";
@@ -33,6 +38,9 @@ int main(int argc, char *argv[]) {
                 else if (event.key.key == SDLK_BACKSPACE && !typed_text.empty()){
                     typed_text.pop_back();
                 }
+                else if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER){
+                    std::cout << enter(typed_text) << std::endl;
+                }
             }
             if (event.type == SDL_EVENT_TEXT_INPUT){
                 if (event.text.text){
@@ -40,14 +48,10 @@ int main(int argc, char *argv[]) {
                 }
             }
         }
-        SDL_SetRenderDrawColor(renderer, 30, 30, 46, 255);
+        SDL_SetRenderDrawColor(renderer, 123, 234, 214, 255);
         SDL_RenderClear(renderer);
 
-        SDL_FRect rect = {100.0f, 100.0f, 200.0f, 50.0f};
-        SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
-        SDL_RenderFillRect(renderer, &rect);
-
-        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
+        SDL_SetRenderDrawColor(renderer, 255, 45, 76, 255);
         SDL_RenderDebugText(renderer, 40.0f, 40.0f, typed_text.c_str());
 
         SDL_RenderPresent(renderer);
