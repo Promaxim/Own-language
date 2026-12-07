@@ -9,6 +9,11 @@ std::string enter(std::string input){
 }
 
 int main(int argc, char *argv[]) {
+    // variables that can be changed if necessary:
+    std::string cursor = "_";
+    std::string prompt_symbol = "$ ";
+
+
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::cerr << "SDL_Init failed: " << SDL_GetError() << "\n";
         return 1;
@@ -16,7 +21,7 @@ int main(int argc, char *argv[]) {
 
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
-
+    
     if (!SDL_CreateWindowAndRenderer("Hello World", 320, 240, SDL_WINDOW_RESIZABLE, &window, &renderer)) {
         std::cerr << "Window/Renderer creation failed: " << SDL_GetError() << "\n";
         SDL_Quit();
@@ -25,7 +30,10 @@ int main(int argc, char *argv[]) {
     SDL_StartTextInput(window);
     
     std::string typed_text;
+    std::string main_text;
+    std::string output;
     bool running = true;
+    bool output_pressed = false;
     SDL_Event event;
 
     while (running){
@@ -40,6 +48,11 @@ int main(int argc, char *argv[]) {
                 }
                 else if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER){
                     std::cout << enter(typed_text) << std::endl;
+                    output = enter(typed_text);
+                    output_pressed = true;
+                }
+                else if ((event.key.mod & SDL_KMOD_CTRL) != 0 && event.key.key == SDLK_C){
+                    typed_text.clear();
                 }
             }
             if (event.type == SDL_EVENT_TEXT_INPUT){
@@ -48,14 +61,33 @@ int main(int argc, char *argv[]) {
                 }
             }
         }
+        if (!output_pressed){ 
+            main_text = prompt_symbol + typed_text + cursor;
+        }
+
+        else { 
+            main_text = output; 
+            output_pressed = false;
+        }
+
         SDL_SetRenderDrawColor(renderer, 123, 234, 214, 255);
         SDL_RenderClear(renderer);
 
         SDL_SetRenderDrawColor(renderer, 255, 45, 76, 255);
-        SDL_RenderDebugText(renderer, 40.0f, 40.0f, typed_text.c_str());
+
+        float old_scale_x = 1.0f, old_scale_y = 1.0f;
+        SDL_GetRenderScale(renderer, &old_scale_x, &old_scale_y);
+
+        float scale = 2.0f;
+        float x = 40.0f;
+        float y = 40.0f;
+
+        SDL_SetRenderScale(renderer, scale, scale);
+        SDL_RenderDebugText(renderer, x / scale, y / scale, main_text.c_str());
+        SDL_SetRenderScale(renderer, old_scale_x, old_scale_y);
 
         SDL_RenderPresent(renderer);
-        SDL_Delay(16);   
+        SDL_Delay(16);
     }
 
     SDL_DestroyRenderer(renderer);
