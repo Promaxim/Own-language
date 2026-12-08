@@ -3,9 +3,10 @@
 #include<SDL3/SDL_main.h>
 #include<SDL3/SDL.h>
 
-std::string enter(std::string input){
-    std::string result = "still in progress";
-    return result;
+std::pair<std::string, std::string> enter(std::string input, std::string upper_text){
+    std::string result = "Still working on";
+    if (input == "clear"){ upper_text.clear();}
+    return {result, upper_text};
 }
 
 int main(int argc, char *argv[]) {
@@ -29,11 +30,12 @@ int main(int argc, char *argv[]) {
     }
     SDL_StartTextInput(window);
     
-    std::string typed_text;
-    std::string main_text;
-    std::string output;
-    bool running = true;
-    bool output_pressed = false;
+    std::string typed_text; // test being typed
+    std::string main_text;  // line being typed on
+    std::string upper_text;  // text above typing area
+    std::string output;   
+    bool running = true;  // if running
+    bool ouputed = true;  // if enter is pressed or not
     SDL_Event event;
 
     while (running){
@@ -47,9 +49,8 @@ int main(int argc, char *argv[]) {
                     typed_text.pop_back();
                 }
                 else if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER){
-                    std::cout << enter(typed_text) << std::endl;
-                    output = enter(typed_text);
-                    output_pressed = true;
+                    std::tie(output, upper_text) = enter(typed_text, upper_text);
+                    upper_text =  main_text + output + '\n';
                 }
                 else if ((event.key.mod & SDL_KMOD_CTRL) != 0 && event.key.key == SDLK_C){
                     typed_text.clear();
@@ -61,19 +62,13 @@ int main(int argc, char *argv[]) {
                 }
             }
         }
-        if (!output_pressed){ 
-            main_text = prompt_symbol + typed_text + cursor;
-        }
 
-        else { 
-            main_text = output; 
-            output_pressed = false;
-        }
+        main_text = upper_text + "\n" + prompt_symbol + typed_text + cursor;
 
-        SDL_SetRenderDrawColor(renderer, 123, 234, 214, 255);
+        SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
         SDL_RenderClear(renderer);
 
-        SDL_SetRenderDrawColor(renderer, 255, 45, 76, 255);
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
 
         float old_scale_x = 1.0f, old_scale_y = 1.0f;
         SDL_GetRenderScale(renderer, &old_scale_x, &old_scale_y);
