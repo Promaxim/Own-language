@@ -1,16 +1,18 @@
 #include<iostream>
 #include<vector>
 #include<string>
+#include<sstream>
 #include<SDL3/SDL_main.h>
 #include<SDL3/SDL.h>
 
-std::string enter(std::string& input, bool& running, std::vector<std::string>& lines){
+std::string enter(std::string& input, bool& running, std::vector<std::string>& lines, std::string& upper_text){
     if (!input.empty() && (lines.empty() || lines.back() != input)){
         lines.push_back(input);
     }
     std::string result = "Still working on";
     if (input == "clear"){ 
         result = "";
+        upper_text = "";
     }
     else if (input == "exit"){
         running = false;
@@ -48,20 +50,17 @@ int main(int argc, char *argv[]) {
     bool ouputed = true;  // if enter is pressed or not
     SDL_Event event;
     int line_num = 0;
-
+    int blinking = 0;
+    
     while (running){
         while (SDL_PollEvent(&event)){
             if (event.type == SDL_EVENT_KEY_DOWN) {
-                if (event.key.key == SDLK_ESCAPE){
-                    running = false;
-                }
-
-                else if (event.key.key == SDLK_BACKSPACE && !typed_text.empty()){
+                if (event.key.key == SDLK_BACKSPACE && !typed_text.empty()){
                     typed_text.pop_back();
                 }
 
                 else if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER){
-                    upper_text = enter(typed_text, running, lines);
+                    upper_text += typed_text + "\n" + enter(typed_text, running, lines, upper_text) +  "\n";
                     line_num = lines.size();
                 }
 
@@ -94,7 +93,17 @@ int main(int argc, char *argv[]) {
             }
         }
 
-        main_text = upper_text + (upper_text.empty() ? "" : "\n") + prompt_symbol + typed_text + cursor;
+        // cursor blinking logic
+        if (blinking < 30){
+            cursor = "_";
+            ++blinking;
+        } else if (blinking > 29 && blinking < 61) {
+            cursor = "";
+            ++blinking;
+        } else{
+            blinking = 0;
+        }
+        main_text = upper_text + "\n" + prompt_symbol + typed_text + cursor;
 
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
@@ -104,12 +113,20 @@ int main(int argc, char *argv[]) {
         float old_scale_x = 1.0f, old_scale_y = 1.0f;
         SDL_GetRenderScale(renderer, &old_scale_x, &old_scale_y);
 
-        float scale = 2.0f;
+        // cursor moving down logic
+        std::istringstream iss(main_text);
+        std::string line;
         float x = 40.0f;
+        float scale = 2.0f;
         float y = 40.0f;
+        int text_line = 1;
+        int row = 9;
 
         SDL_SetRenderScale(renderer, scale, scale);
-        SDL_RenderDebugText(renderer, x / scale, y / scale, main_text.c_str());
+        while (std::getline(iss, line)){
+            SDL_RenderDebugText(renderer, x / scale, (y / scale) + (row * text_line), line.c_str());
+            text_line++;
+        }
         SDL_SetRenderScale(renderer, old_scale_x, old_scale_y);
 
         SDL_RenderPresent(renderer);
