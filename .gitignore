@@ -1,0 +1,6 @@
+examples/
+terminal/libs/
+*.exe
+*.dll
+*.pdb
+*.zip

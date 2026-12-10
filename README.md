@@ -1,2 +1,2 @@
 # Terminal for cross platform development
-## If using windows remember to have sdl.dll file in the same folder as terminal-linux.exe
+## If using windows remember to have all the file of example/windows folder in the same folder
