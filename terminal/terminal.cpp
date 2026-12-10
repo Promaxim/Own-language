@@ -5,14 +5,15 @@
 #include<SDL3/SDL_main.h>
 #include<SDL3/SDL.h>
 
-std::string enter(std::string& input, bool& running, std::vector<std::string>& lines, std::string& upper_text){
+std::string enter(std::string& input, bool& running, std::vector<std::string>& lines, std::string& upper_text, std::string& temp_text){
     if (!input.empty() && (lines.empty() || lines.back() != input)){
         lines.push_back(input);
     }
     std::string result = "Still working on";
     if (input == "clear"){ 
-        result = "";
-        upper_text = "";
+        result.clear();
+        upper_text.clear();
+        temp_text.clear();
     }
     else if (input == "exit"){
         running = false;
@@ -60,8 +61,11 @@ int main(int argc, char *argv[]) {
                 }
 
                 else if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER){
-                    upper_text += typed_text + "\n" + enter(typed_text, running, lines, upper_text) +  "\n";
+                    std::string* temp_text = new std::string(prompt_symbol + typed_text);
+                    upper_text += *temp_text + "\n\n" + enter(typed_text, running, lines, upper_text, *temp_text) +  "\n\n";
                     line_num = lines.size();
+                    delete temp_text;
+                    temp_text = nullptr;
                 }
 
                 else if ((event.key.mod & SDL_KMOD_CTRL) != 0 && event.key.key == SDLK_C){
@@ -120,7 +124,7 @@ int main(int argc, char *argv[]) {
         float scale = 2.0f;
         float y = 40.0f;
         int text_line = 1;
-        int row = 9;
+        int row = 10;
 
         SDL_SetRenderScale(renderer, scale, scale);
         while (std::getline(iss, line)){
