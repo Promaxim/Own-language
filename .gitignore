@@ -4,3 +4,4 @@ terminal/libs/
 *.dll
 *.pdb
 *.zip
+*.sh

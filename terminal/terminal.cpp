@@ -35,7 +35,6 @@ int main(int argc, char *argv[]) {
 
     SDL_Window* window = nullptr;
     SDL_Renderer* renderer = nullptr;
-    
     if (!SDL_CreateWindowAndRenderer("Hello World", 320, 240, SDL_WINDOW_RESIZABLE, &window, &renderer)) {
         std::cerr << "Window/Renderer creation failed: " << SDL_GetError() << "\n";
         SDL_Quit();
@@ -117,19 +116,29 @@ int main(int argc, char *argv[]) {
         float old_scale_x = 1.0f, old_scale_y = 1.0f;
         SDL_GetRenderScale(renderer, &old_scale_x, &old_scale_y);
 
-        // cursor moving down logic
+        // cursor and text moving up or down logic
         std::istringstream iss(main_text);
         std::string line;
         float x = 40.0f;
         float scale = 2.0f;
         float y = 40.0f;
         int text_line = 1;
+        int win_w = 0;
+        int win_h = 0;
         int row = 10;
-
+        
         SDL_SetRenderScale(renderer, scale, scale);
         while (std::getline(iss, line)){
             SDL_RenderDebugText(renderer, x / scale, (y / scale) + (row * text_line), line.c_str());
-            text_line++;
+            if (SDL_GetWindowSize(window, &win_w, &win_h)){
+                if ((y/scale) + (1.2 * row * text_line * scale) >= win_h){
+                    y--;
+                    std::cout << win_h << "height" << std::endl;
+                } else{
+                    ++text_line;
+                    std::cout << win_h << "never" << 1.2*(y/scale) + (row * text_line * scale) << std::endl;
+                }
+            }
         }
         SDL_SetRenderScale(renderer, old_scale_x, old_scale_y);
 
