@@ -30,8 +30,8 @@ std::string enter(variables& state, std::string& temp_text){
     else if (state.typed_text == "pwd"){
         result = state.currentDir.string();
     }
-    else if (state.typed_text == "cd" || state.typed_text.rfind("cd ", 0) == 0){
-        std::string target = (state.typed_text.size() > 3) ? state.typed_text.substr(3) : "";
+    else if (state.typed_text == "sel" || state.typed_text.rfind("sel ", 0) == 0){
+        std::string target = (state.typed_text.size() > 4) ? state.typed_text.substr(4) : "";
 
         size_t first = target.find_first_not_of(' ');
         target = (first == std::string::npos) ?  "" : target.substr(first);
@@ -47,11 +47,11 @@ std::string enter(variables& state, std::string& temp_text){
         if (!ec){
             state.currentDir = std::filesystem::current_path();
         } else{
-           result = "cd: '" + target +  "' " + ec.message();
+           result = "sel: '" + target +  "' " + ec.message();
         }
     }
-    else if (state.typed_text == "ls" || state.typed_text.rfind("ls ", 0) == 0){
-        std::string target = (state.typed_text.size() > 3) ? state.typed_text.substr(3) : "";
+    else if (state.typed_text == "show" || state.typed_text.rfind("show ", 0) == 0){
+        std::string target = (state.typed_text.size() > 5) ? state.typed_text.substr(5) : "";
 
         size_t first = target.find_first_not_of(' ');
         target = (first == std::string::npos) ? "" : target.substr(first);
@@ -78,7 +78,28 @@ std::string enter(variables& state, std::string& temp_text){
                 } 
             }
         } else{
-            result = "ls: '" + target + "' " + ec.message();
+            result = "show: '" + target + "' " + ec.message();
+        }
+    }
+    else if ( state.typed_text.rfind("del ", 0) == 0){
+        std::string target = (state.typed_text.size() > 4) ? state.typed_text.substr(4) : "";
+
+        size_t first = target.find_first_not_of(' ');
+        target = (first == std::string::npos) ? "" : target.substr(first);
+        
+        std::error_code ec;
+        
+        if (target == "."){
+            result = "del: cannot delete the same directory you are in please go back first";
+        }
+        else if (std::filesystem::is_directory(target, ec)){
+            std::filesystem::remove_all(target, ec);
+        } else{
+            std::filesystem::remove(target, ec);
+        }
+
+        if (ec){
+            result = "del: '" + target + "' " + ec.message();
         }
     }
     else{
@@ -196,10 +217,8 @@ int main(int argc, char *argv[]) {
             if (SDL_GetWindowSize(window, &win_w, &win_h)){
                 if ((y/scale) + (1.2 * row * text_line * scale) >= win_h){
                     y--;
-                    std::cout << win_h << "height" << std::endl;
                 } else{
                     ++text_line;
-                    std::cout << win_h << "never" << 1.2*(y/scale) + (row * text_line * scale) << std::endl;
                 }
             }
         }
