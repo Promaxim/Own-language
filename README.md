@@ -28,6 +28,7 @@ There are some terminal commands you should know. For now it has less i will kee
 2. `ls <destination>`: shows all files and folders of that destination(you can leave destination blank if want to see files of same directory).
 3. `cd <destination>`: gets you to an destinated folder. No destination mean home directory.
 4. `exit`: exits terminal.
+5. `pwd`: shows your current working directory.
 
 This is pretty much it for now but i will add more things later as we proceed.
 
