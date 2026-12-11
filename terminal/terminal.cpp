@@ -2,27 +2,95 @@
 #include<vector>
 #include<string>
 #include<sstream>
+#include<filesystem>
 #include<SDL3/SDL_main.h>
 #include<SDL3/SDL.h>
 
-std::string enter(std::string& input, bool& running, std::vector<std::string>& lines, std::string& upper_text, std::string& temp_text){
-    if (!input.empty() && (lines.empty() || lines.back() != input)){
-        lines.push_back(input);
+struct variables{
+    std::string typed_text; // test being typed
+    std::vector<std::string> lines; // list containing all the previously used commands
+    std::string upper_text;  // text above typing area
+    bool running = true;
+    std::filesystem::path currentDir =  std::filesystem::current_path(); // path of current working directory
+};
+
+std::string enter(variables& state, std::string& temp_text){
+    std::string result;
+    if (!state.typed_text.empty() && (state.lines.empty() || state.lines.back() != state.typed_text)){
+        state.lines.push_back(state.typed_text);
     }
-    std::string result = "Still working on";
-    if (input == "clear"){ 
+    if (state.typed_text == "clear"){ 
         result.clear();
-        upper_text.clear();
+        state.upper_text.clear();
         temp_text.clear();
     }
-    else if (input == "exit"){
-        running = false;
+    else if (state.typed_text == "exit"){
+        state.running = false;
     }
-    input.clear();
+    else if (state.typed_text == "pwd"){
+        result = state.currentDir.string();
+    }
+    else if (state.typed_text == "cd" || state.typed_text.rfind("cd ", 0) == 0){
+        std::string target = (state.typed_text.size() > 3) ? state.typed_text.substr(3) : "";
+
+        size_t first = target.find_first_not_of(' ');
+        target = (first == std::string::npos) ?  "" : target.substr(first);
+        
+        if (target.empty() || target == "~"){
+            const char* home = std::getenv("HOME");
+            if (home) target = home;
+        }
+
+        std::error_code ec;
+        std::filesystem::current_path(target, ec);
+        
+        if (!ec){
+            state.currentDir = std::filesystem::current_path();
+        } else{
+           result = "cd: '" + target +  "' " + ec.message();
+        }
+    }
+    else if (state.typed_text == "ls" || state.typed_text.rfind("ls ", 0) == 0){
+        std::string target = (state.typed_text.size() > 3) ? state.typed_text.substr(3) : "";
+
+        size_t first = target.find_first_not_of(' ');
+        target = (first == std::string::npos) ? "" : target.substr(first);
+
+        std::filesystem::path dir;
+        if (target.empty()){
+            dir = state.currentDir;
+        } else{
+            dir = target;
+        }
+        
+        std::error_code ec;
+        auto it = std::filesystem::directory_iterator(dir, ec);
+        if (!ec){
+            for (const auto& entry : it){
+                if (std::filesystem::is_directory(entry)){
+                    result += "[dir] "+ entry.path().filename().string() + '\n';
+                }
+                else if (std::filesystem::is_regular_file(entry)){
+                    result += "[file] "+ entry.path().filename().string() + '\n';
+                }
+                else{
+                    result += "[other] "+ entry.path().filename().string() + '\n';
+                } 
+            }
+        } else{
+            result = "ls: '" + target + "' " + ec.message();
+        }
+    }
+    else{
+        result = "unknown command: " + state.typed_text;
+    }
+    state.typed_text.clear();
     return result;
 }
 
+
 int main(int argc, char *argv[]) {
+    variables state;
     // variables that can be changed if necessary:
     std::string cursor = "_";
     std::string prompt_symbol = "$ ";
@@ -42,56 +110,51 @@ int main(int argc, char *argv[]) {
     }
     SDL_StartTextInput(window);
     
-    std::string typed_text; // test being typed
-    std::string main_text;  // line being typed on
-    std::vector<std::string> lines; // list containing all the previously used commands
-    std::string upper_text;  // text above typing area
-    bool running = true;  // if running
     bool ouputed = true;  // if enter is pressed or not
     SDL_Event event;
     int line_num = 0;
     int blinking = 0;
     
-    while (running){
+    while (state.running){
         while (SDL_PollEvent(&event)){
             if (event.type == SDL_EVENT_KEY_DOWN) {
-                if (event.key.key == SDLK_BACKSPACE && !typed_text.empty()){
-                    typed_text.pop_back();
+                if (event.key.key == SDLK_BACKSPACE && !state.typed_text.empty()){
+                    state.typed_text.pop_back();
                 }
 
                 else if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER){
-                    std::string* temp_text = new std::string(prompt_symbol + typed_text);
-                    upper_text += *temp_text + "\n\n" + enter(typed_text, running, lines, upper_text, *temp_text) +  "\n\n";
-                    line_num = lines.size();
+                    std::string* temp_text = new std::string(prompt_symbol + state.typed_text);
+                    state.upper_text += *temp_text + "\n\n" + enter(state,*temp_text) +  "\n";
+                    line_num = state.lines.size();
                     delete temp_text;
                     temp_text = nullptr;
                 }
 
                 else if ((event.key.mod & SDL_KMOD_CTRL) != 0 && event.key.key == SDLK_C){
-                    typed_text.clear();
+                    state.typed_text.clear();
                 }
 
                 else if (event.key.key == SDLK_DOWN){
-                    if (!lines.empty() && line_num < (int)lines.size()){
+                    if (!state.lines.empty() && line_num < (int)state.lines.size()){
                         ++line_num;
-                        if (line_num == (int)lines.size()){
-                            typed_text.clear();
+                        if (line_num == (int)state.lines.size()){
+                            state.typed_text.clear();
                         } else{
-                            typed_text = lines[line_num];
+                            state.typed_text = state.lines[line_num];
                         }
                     }
                 }
 
                 else if (event.key.key == SDLK_UP){
-                    if (!lines.empty() && line_num > 0){
+                    if (!state.lines.empty() && line_num > 0){
                         --line_num;
-                        typed_text = lines[line_num];
+                        state.typed_text = state.lines[line_num];
                     }
                 }
             }
             if (event.type == SDL_EVENT_TEXT_INPUT){
                 if (event.text.text){
-                    typed_text += event.text.text; 
+                    state.typed_text += event.text.text; 
                 }
             }
         }
@@ -106,7 +169,7 @@ int main(int argc, char *argv[]) {
         } else{
             blinking = 0;
         }
-        main_text = upper_text + "\n" + prompt_symbol + typed_text + cursor;
+        std::string main_text = state.upper_text + "\n" + prompt_symbol + state.typed_text + cursor;
 
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
