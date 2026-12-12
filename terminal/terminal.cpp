@@ -3,6 +3,7 @@
 #include<string>
 #include<sstream>
 #include<filesystem>
+#include<fstream>
 #include<SDL3/SDL_main.h>
 #include<SDL3/SDL.h>
 
@@ -102,6 +103,36 @@ std::string enter(variables& state, std::string& temp_text){
             result = "del: '" + target + "' " + ec.message();
         }
     }
+    else if ( state.typed_text.rfind("makefile ", 0) == 0){
+        std::string target = (state.typed_text.size() > 9) ? state.typed_text.substr(9) : "";
+        
+        size_t first = target.find_first_not_of(' ');
+        target =  (first == std::string::npos) ? "" : target.substr(first);
+
+        std::filesystem::path filePath = target;
+        std::ofstream file(filePath);
+
+        if (file.is_open()){
+            file.close();
+        } else{
+            result = "makefile: error creating file";
+        }
+    }
+    else if (state.typed_text.rfind("makefolder ", 0) == 0) {
+        std::string target = (state.typed_text.size() > 11) ? state.typed_text.substr(11) : "";
+
+        size_t first = target.find_first_not_of(' ');
+        target = (first == std::string::npos) ? "" : target.substr(first);
+
+        std::error_code ec;
+        bool created = std::filesystem::create_directories(target, ec);
+        
+        if (ec){
+            result = "makefolder: '" + target + "' " + ec.message();
+        } else if (!created){
+            result = "makefolder: '" + target + "' already exists";
+        }
+    }
     else{
         result = "unknown command: " + state.typed_text;
     }
@@ -144,11 +175,9 @@ int main(int argc, char *argv[]) {
                 }
 
                 else if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER){
-                    std::string* temp_text = new std::string(prompt_symbol + state.typed_text);
-                    state.upper_text += *temp_text + "\n\n" + enter(state,*temp_text) +  "\n";
+                    std::string temp_text = prompt_symbol + state.typed_text;
+                    state.upper_text += temp_text + "\n\n" + enter(state, temp_text) +  "\n";
                     line_num = state.lines.size();
-                    delete temp_text;
-                    temp_text = nullptr;
                 }
 
                 else if ((event.key.mod & SDL_KMOD_CTRL) != 0 && event.key.key == SDLK_C){
