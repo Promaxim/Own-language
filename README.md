@@ -28,11 +28,11 @@ There are some terminal commands you should know. For now it has less i will kee
 2. `show <destination>`: shows all files and folders of that destination(you can leave destination blank if want to see files of same directory).
 3. `sel <destination>`: gets you to an destinated folder. No destination mean home directory.
 4. `exit`: exits terminal.
-<<<<<<< HEAD
 5. `del <destination>`: delete the file or folder. Complete wipes out folder too.
 6. `pwd`: shows your current working directory.
 7. `makefile <destination/name>`: create a file in given directory or destination given. It only take directories from the folder you are in. for eg, typing `/home/home/makefile.txt` will result in error if you are at `/home`.
 8. `makefolder <destination/name>`: creates a folder in given directory or destination given. It only take directories from the folder you are in. Rember it can create multiple folders at one. for eg, command `hi/hello/howareyou` will create all these three directories.
+9. `read <destination>`: reads a file and tell what's inside it.
 
 This is pretty much it for now but i will add more things later as we proceed.
 
@@ -40,5 +40,6 @@ This is pretty much it for now but i will add more things later as we proceed.
 
 I have added some shortcuts that one can use to speed up his work more will be added as we proceed:
 1. `ctrl + c`: it clears the line you are currently typing.
+2. `upper arrow(↑) / lower arrow(↓)`: shows previously used command. It does not show commands that were used before running the current instance of terminal.
 
-and that's it for now.
+And that's it for now.

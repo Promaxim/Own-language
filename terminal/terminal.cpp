@@ -133,6 +133,30 @@ std::string enter(variables& state, std::string& temp_text){
             result = "makefolder: '" + target + "' already exists";
         }
     }
+    else if (state.typed_text.rfind("read ", 0) == 0){
+        std::string target = (state.typed_text.size() > 5) ? state.typed_text.substr(5) : "";
+
+        size_t first = target.find_first_not_of(' ');
+        target = (first == std::string::npos) ? "" : target.substr(first);
+
+        std::error_code ec;
+        if (!std::filesystem::exists(state.currentDir / target, ec)){
+            if (ec){
+                result = "read: '" + target + "' " + ec.message();
+            }
+        }
+        std::filesystem::path filePath = target;
+        std::ifstream file(filePath);
+
+        if (file.is_open()){
+            std::stringstream buffer;
+            buffer << file.rdbuf();
+            result = buffer.str();
+            file.close();
+        } else{
+            result = "read: '" + target + "' could not open file";
+        }
+    }
     else{
         result = "unknown command: " + state.typed_text;
     }
@@ -210,10 +234,10 @@ int main(int argc, char *argv[]) {
         }
 
         // cursor blinking logic
-        if (blinking < 30){
+        if (blinking < 15){
             cursor = "_";
             ++blinking;
-        } else if (blinking > 29 && blinking < 61) {
+        } else if (blinking >= 15 && blinking < 30) {
             cursor = "";
             ++blinking;
         } else{
@@ -254,7 +278,7 @@ int main(int argc, char *argv[]) {
         SDL_SetRenderScale(renderer, old_scale_x, old_scale_y);
 
         SDL_RenderPresent(renderer);
-        SDL_Delay(16);
+        SDL_Delay(33);
     }
 
     SDL_DestroyRenderer(renderer);
