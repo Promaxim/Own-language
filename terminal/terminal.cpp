@@ -193,6 +193,9 @@ int main(int argc, char *argv[]) {
     
     while (state.running){
         while (SDL_PollEvent(&event)){
+            if (event.type == SDL_EVENT_QUIT){
+                state.running = false;
+            }
             if (event.type == SDL_EVENT_KEY_DOWN) {
                 if (event.key.key == SDLK_BACKSPACE && !state.typed_text.empty()){
                     state.typed_text.pop_back();
@@ -200,7 +203,10 @@ int main(int argc, char *argv[]) {
 
                 else if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER){
                     std::string temp_text = prompt_symbol + state.typed_text;
-                    state.upper_text += temp_text + "\n\n" + enter(state, temp_text) +  "\n";
+                    std::string out = enter(state, temp_text);
+                    if(!temp_text.empty()){
+                        state.upper_text += temp_text + "\n\n" + enter(state, temp_text) +  "\n";
+                    }
                     line_num = state.lines.size();
                 }
 
