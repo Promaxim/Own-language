@@ -15,7 +15,7 @@ struct variables{
     std::filesystem::path currentDir =  std::filesystem::current_path(); // path of current working directory
 };
 
-std::string enter(variables& state, std::string& temp_text){
+std::string enter(variables& state, std::string& temp_text, float& y){
     std::string result;
     if (!state.typed_text.empty() && (state.lines.empty() || state.lines.back() != state.typed_text)){
         state.lines.push_back(state.typed_text);
@@ -24,6 +24,7 @@ std::string enter(variables& state, std::string& temp_text){
         result.clear();
         state.upper_text.clear();
         temp_text.clear();
+        y = 40.0f;
     }
     else if (state.typed_text == "exit"){
         state.running = false;
@@ -89,11 +90,14 @@ std::string enter(variables& state, std::string& temp_text){
         target = (first == std::string::npos) ? "" : target.substr(first);
         
         std::error_code ec;
-        
+        bool active = std::filesystem::is_directory(target, ec);
         if (target == "."){
             result = "del: cannot delete the same directory you are in please go back first";
         }
-        else if (std::filesystem::is_directory(target, ec)){
+        else if (target == ""){
+            result = "del: connot delete nothing";
+        }
+        else if (active){
             std::filesystem::remove_all(target, ec);
         } else{
             std::filesystem::remove(target, ec);
@@ -157,6 +161,9 @@ std::string enter(variables& state, std::string& temp_text){
             result = "read: '" + target + "' could not open file";
         }
     }
+    else if (state.typed_text == "help"){
+       result = "There are some terminal commands you should know. For now it has less i will keep adding it. This is my termianl so it contains command that are beginner friendly. Here are some of it:\n\nclear: It clears your screen.\nshow <destination>: shows all files and folders of that destination(you can leave destination blank if want to see files of same directory).\nsel <destination>: gets you to an destinated folder. No destination mean home directory.\nexit: exits terminal.\ndel <destination>: delete the file or folder. Complete wipes out folder too.\npwd: shows your current working directory.\nmakefile <destination/name>: create a file in given directory or destination given. It only take directories from the folder you are in. for eg, typing /home/home/makefile.txt will result in error if you are at /home.\nmakefolder <destination/name>: creates a folder in given directory or destination given. It only take directories from the folder you are in. Rember it can create multiple folders at one. for eg, command hi/hello/howareyou will create all these three directories.\nread <destination>: reads a file and tell what's inside it.\nhelp: tells all commands";
+    }
     else{
         result = "unknown command: " + state.typed_text;
     }
@@ -190,22 +197,31 @@ int main(int argc, char *argv[]) {
     SDL_Event event;
     int line_num = 0;
     int blinking = 0;
-    
+    float y = 40.0f;
+    float temp_y = y;
+    bool stay = false;
+
     while (state.running){
         while (SDL_PollEvent(&event)){
             if (event.type == SDL_EVENT_QUIT){
                 state.running = false;
             }
+            if (event.type == SDL_EVENT_MOUSE_WHEEL){
+                y += 5 * event.wheel.y;
+                if (y > 40.0f) y = 40.0f;
+            }
             if (event.type == SDL_EVENT_KEY_DOWN) {
+                y = temp_y;
+                temp_y = y;
                 if (event.key.key == SDLK_BACKSPACE && !state.typed_text.empty()){
                     state.typed_text.pop_back();
                 }
 
                 else if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER){
                     std::string temp_text = prompt_symbol + state.typed_text;
-                    std::string out = enter(state, temp_text);
+                    std::string out = enter(state, temp_text, y);
                     if(!temp_text.empty()){
-                        state.upper_text += temp_text + "\n\n" + enter(state, temp_text) +  "\n";
+                        state.upper_text += temp_text + "\n\n" + out +  "\n";
                     }
                     line_num = state.lines.size();
                 }
@@ -264,7 +280,6 @@ int main(int argc, char *argv[]) {
         std::string line;
         float x = 40.0f;
         float scale = 2.0f;
-        float y = 40.0f;
         int text_line = 1;
         int win_w = 0;
         int win_h = 0;
@@ -274,8 +289,8 @@ int main(int argc, char *argv[]) {
         while (std::getline(iss, line)){
             SDL_RenderDebugText(renderer, x / scale, (y / scale) + (row * text_line), line.c_str());
             if (SDL_GetWindowSize(window, &win_w, &win_h)){
-                if ((y/scale) + (1.2 * row * text_line * scale) >= win_h){
-                    y--;
+                if ((y/scale) + (row * text_line * scale) >= win_h){
+                    --y;
                 } else{
                     ++text_line;
                 }
@@ -284,7 +299,7 @@ int main(int argc, char *argv[]) {
         SDL_SetRenderScale(renderer, old_scale_x, old_scale_y);
 
         SDL_RenderPresent(renderer);
-        SDL_Delay(33);
+        SDL_Delay(16);
     }
 
     SDL_DestroyRenderer(renderer);

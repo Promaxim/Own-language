@@ -33,6 +33,7 @@ There are some terminal commands you should know. For now it has less i will kee
 7. `makefile <destination/name>`: create a file in given directory or destination given. It only take directories from the folder you are in. for eg, typing `/home/home/makefile.txt` will result in error if you are at `/home`.
 8. `makefolder <destination/name>`: creates a folder in given directory or destination given. It only take directories from the folder you are in. Rember it can create multiple folders at one. for eg, command `hi/hello/howareyou` will create all these three directories.
 9. `read <destination>`: reads a file and tell what's inside it.
+10. `help`: shows all commands to the terminal.
 
 This is pretty much it for now but i will add more things later as we proceed.
 
