@@ -1,5 +1,7 @@
-let i = 2;
+int i = 2.234;
 if (i == 2):
     print("hi"); 
-let hello = "Nice to meet you. How do you do?";
-let call = 12348709870987324908217;
+string hello = "Nice to meet you. How do you do?";
+int call = 12348709870987324908217;
+
+nevermindhellerror;

@@ -15,6 +15,9 @@ enum class TokenType{
     P_L_PARANTHESES,
     P_R_PARANTHESES,
 
+    OP_EQUAL,
+    OP_DOUBLE_EQUAL,
+
     END_OF_FILE
 };
 
@@ -49,9 +52,12 @@ class Lexer{
         Token string(char quote){
             advance();
             std::string string_val;
+            bool completed = false;
             while (peek() != quote && peek() != '\0'){
-                string_val += peek();
-                advance();
+                string_val += advance();
+            }
+            if (peek() == quote){
+                completed = true;
             }
             advance();
             return {TokenType::STRING_LIT, string_val};
@@ -60,8 +66,14 @@ class Lexer{
         Token integer(){
             std::string num_str;
             while (peek() >= '0' && peek() <= '9'){
-                num_str += peek();
-                advance();
+                num_str += advance();
+            }
+            if (peek() == '.'){
+                num_str += advance();
+                while (peek() >= '0' && peek() <= '9'){
+                    num_str += advance();
+                }
+                return {TokenType::FLOAT_LIT, num_str};
             }
             return {TokenType::INT_LIT, num_str};
         }
@@ -70,11 +82,11 @@ class Lexer{
             while(cursor < file_data.size()){
                 char current = peek();
                 
-                if (current == ' ' || cursor == '\t' || cursor == '\n' || cursor == '\r'){
+                if (current == ' ' || current == '\t' || current == '\n' || current == '\r'){
                     advance();
                 }
                 
-                else if (current >= '0' && current <= '9'){
+                else if ((current >= '0' && current <= '9') || current == '.'){
                     result_data.push_back(integer());
                 }
 
@@ -83,6 +95,16 @@ class Lexer{
                     if(peek() == 'f'){
                         advance();
                         result_data.push_back({TokenType::KW_IF, "if"});
+                    }
+                }
+
+                else if (current == '='){
+                    advance();
+                    if (peek() == '='){
+                        result_data.push_back({TokenType::OP_DOUBLE_EQUAL, "=="});
+                        advance();
+                    } else{
+                        result_data.push_back({TokenType::OP_EQUAL, "="});
                     }
                 }
 
