@@ -19,7 +19,7 @@ enum class TokenType{
 };
 
 struct Token{
-    enum TokenType token_type;
+    TokenType token_type;
     std::string value;
 };
 
@@ -46,21 +46,36 @@ class Lexer{
         std::vector<Token> result_data;
         explicit Lexer(const std::string& data) : file_data(data) {}
 
+        Token string(char quote){
+            advance();
+            std::string string_val;
+            while (peek() != quote && peek() != '\0'){
+                string_val += peek();
+                advance();
+            }
+            advance();
+            return {TokenType::STRING_LIT, string_val};
+        }
+
         Token integer(){
             std::string num_str;
-            while (std::isdigit(peek())){
-                num_str += advance();
+            while (peek() >= '0' && peek() <= '9'){
+                num_str += peek();
+                advance();
             }
             return {TokenType::INT_LIT, num_str};
         }
         
         void tokenize(){
-            std::string result;
             while(cursor < file_data.size()){
                 char current = peek();
                 
-                if (current == ' '){
+                if (current == ' ' || cursor == '\t' || cursor == '\n' || cursor == '\r'){
                     advance();
+                }
+                
+                else if (current >= '0' && current <= '9'){
+                    result_data.push_back(integer());
                 }
 
                 else if (current == 'i'){
@@ -71,17 +86,8 @@ class Lexer{
                     }
                 }
 
-                else if (current == '"'){
-                    advance();
-                    std::string string_val;
-                    while (peek() != '"' && peek() != '\0'){
-                        string_val += advance();
-                        advance();
-                    }
-                    if (peek() == '"'){
-                        advance();
-                    }
-                    result_data.push_back({TokenType::STRING_LIT, string_val});
+                else if (current == '"' || current == '\''){
+                    result_data.push_back(string(current));
                 } else{
                     switch(current){
                         case '(': advance(); result_data.push_back({TokenType::P_L_PARANTHESES, "("}); break;
@@ -90,14 +96,16 @@ class Lexer{
                         default: advance(); break;
                     }
                 }
-                result_data.push_back({TokenType::END_OF_FILE, ""});
             }
+            result_data.push_back({TokenType::END_OF_FILE, "EOF"});
         }
 };
 
 int main(){
     std::string file_data;
     std::ifstream file("testing.am");
+
+    if (!file.is_open()) { std::cerr << "Cannot open file\n"; return 1; }
 
     std::stringstream buffer;
     buffer << file.rdbuf();
@@ -108,7 +116,7 @@ int main(){
     Lexer lexer(file_data);
     lexer.tokenize();
     for (const auto& tok : lexer.result_data) {
-        std::cout << "Token Type: " << static_cast<int>(tok.token_type) << " | Value: '" << tok.value << "'\n";
+        std::cout << "Token Type: " << static_cast<int>(tok.token_type) << " | Value: '" << tok.value << "' \n";
     }
     return 0;
 }
