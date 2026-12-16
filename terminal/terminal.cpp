@@ -15,7 +15,7 @@ struct variables{
     std::filesystem::path currentDir =  std::filesystem::current_path(); // path of current working directory
 };
 
-std::string enter(variables& state, std::string& temp_text, float& y){
+std::string enter(variables& state, std::string& temp_text, float& y, float& temp_y){
     std::string result;
     if (!state.typed_text.empty() && (state.lines.empty() || state.lines.back() != state.typed_text)){
         state.lines.push_back(state.typed_text);
@@ -25,6 +25,7 @@ std::string enter(variables& state, std::string& temp_text, float& y){
         state.upper_text.clear();
         temp_text.clear();
         y = 40.0f;
+        temp_y = 40.0f;
     }
     else if (state.typed_text == "exit"){
         state.running = false;
@@ -199,7 +200,6 @@ int main(int argc, char *argv[]) {
     int blinking = 0;
     float y = 40.0f;
     float temp_y = y;
-    bool stay = false;
 
     while (state.running){
         while (SDL_PollEvent(&event)){
@@ -207,19 +207,18 @@ int main(int argc, char *argv[]) {
                 state.running = false;
             }
             if (event.type == SDL_EVENT_MOUSE_WHEEL){
-                y += 5 * event.wheel.y;
+                y += 10 * event.wheel.y;
                 if (y > 40.0f) y = 40.0f;
             }
             if (event.type == SDL_EVENT_KEY_DOWN) {
                 y = temp_y;
-                temp_y = y;
                 if (event.key.key == SDLK_BACKSPACE && !state.typed_text.empty()){
                     state.typed_text.pop_back();
                 }
 
                 else if (event.key.key == SDLK_RETURN || event.key.key == SDLK_KP_ENTER){
                     std::string temp_text = prompt_symbol + state.typed_text;
-                    std::string out = enter(state, temp_text, y);
+                    std::string out = enter(state, temp_text, y, temp_y);
                     if(!temp_text.empty()){
                         state.upper_text += temp_text + "\n\n" + out +  "\n";
                     }
@@ -284,13 +283,16 @@ int main(int argc, char *argv[]) {
         int win_w = 0;
         int win_h = 0;
         int row = 10;
-        
+        bool win_height = SDL_GetWindowSize(window, &win_w, &win_h);
+
         SDL_SetRenderScale(renderer, scale, scale);
+
         while (std::getline(iss, line)){
             SDL_RenderDebugText(renderer, x / scale, (y / scale) + (row * text_line), line.c_str());
-            if (SDL_GetWindowSize(window, &win_w, &win_h)){
-                if ((y/scale) + (row * text_line * scale) >= win_h){
+            if (win_height){
+                if (y + 50 + (row * text_line * scale) >= win_h){
                     --y;
+                    temp_y = y;
                 } else{
                     ++text_line;
                 }
