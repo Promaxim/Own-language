@@ -12,11 +12,15 @@ enum class TokenType{
     KW_IF,
     KW_ELSE,
     P_SEMICOLON,
+    P_L_CURL_BRACKET,
+    P_R_CURL_BRACKET,
     P_L_PARANTHESES,
     P_R_PARANTHESES,
 
     OP_EQUAL,
     OP_DOUBLE_EQUAL,
+
+    IDENTIFIER,
 
     END_OF_FILE
 };
@@ -50,9 +54,9 @@ class Lexer{
 
     public:
         std::vector<Token> result_data;
-        size_t char_num = 1;
+        size_t char_num = 0;
         size_t line_num = 1;
-        explicit Lexer(const std::string& data) : file_data(data) {}
+        explicit Lexer(const std::string& data) : file_data(data) {};
 
         Token string(char quote){
             advance();
@@ -66,6 +70,14 @@ class Lexer{
             }
             advance();
             return {TokenType::STRING_LIT, string_val, line_num, char_num};
+        }
+
+        Token identifier(){
+            std::string iden_val;
+            while (peek() != ' '){
+                iden_val += advance();
+            }
+            return {TokenType::IDENTIFIER, iden_val, line_num, char_num};
         }
 
         Token integer(){
@@ -89,11 +101,17 @@ class Lexer{
                 
                 if (current == '\n'){
                     line_num += 1;
-                    char_num = 1;
+                    char_num = 0;
                     advance();
                 }
                 else if (current == ' ' || current == '\t' || current == '\r'){
                     advance();
+                }
+                else if (current == '~'){
+                    while(peek() != '\n'){
+                        advance();
+                        ++line_num;
+                    }
                 }
                 else if ((current >= '0' && current <= '9') || current == '.'){
                     result_data.push_back(integer());
@@ -120,8 +138,10 @@ class Lexer{
                     switch(current){
                         case '(': advance(); result_data.push_back({TokenType::P_L_PARANTHESES, "(", line_num, char_num}); break;
                         case ')': advance(); result_data.push_back({TokenType::P_R_PARANTHESES, ")", line_num, char_num}); break;
+                        case '{': advance(); result_data.push_back({TokenType::P_L_CURL_BRACKET, "{", line_num, char_num}); break;
+                        case '}': advance(); result_data.push_back({TokenType::P_R_CURL_BRACKET, "{", line_num, char_num}); break;
                         case ';': advance(); result_data.push_back({TokenType::P_SEMICOLON, ";", line_num, char_num}); break;
-                        default: advance(); break;
+                        default: result_data.push_back(identifier()); break;
                     }
                 }
             }
